@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dokar.sonner.ToastType
 import com.zaneschepke.wireguardautotunnel.R
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 import com.zaneschepke.wireguardautotunnel.domain.sideeffect.GlobalSideEffect
 import com.zaneschepke.wireguardautotunnel.ui.common.functions.rememberClipboardHelper
 import com.zaneschepke.wireguardautotunnel.ui.common.scroll.appScrollbar
@@ -97,8 +98,11 @@ fun ConfigScreen(
                 if (liveConfig) uiState.outerActiveConfig?.asQuickString() else null
             }
         }
+
     val entryName =
-        tunnel.entryTunnelId?.let { id -> uiState.userTunnels.firstOrNull { it.id == id }?.name }
+        tunnel.takeIf { it.transportMode == TransportMode.MULTIHOP }
+            ?.entryTunnelId
+            ?.let { id -> uiState.userTunnels.firstOrNull { it.id == id }?.name }
 
     sharedViewModel.collectSideEffect { sideEffect ->
         when (sideEffect) {

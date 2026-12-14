@@ -51,6 +51,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 import org.koin.viewmodel.scope.viewModelScope
+import com.zaneschepke.wireguardautotunnel.data.migrations.MIGRATION_46_47
 
 @OptIn(KoinExperimentalAPI::class, KoinViewModelScopeApi::class)
 val databaseModule = module {
@@ -67,6 +68,7 @@ val databaseModule = module {
                 MIGRATION_25_26,
                 MIGRATION_28_29,
                 MIGRATION_44_45,
+                MIGRATION_46_47,
             )
             .fallbackToDestructiveMigration(true)
             .addCallback(get())

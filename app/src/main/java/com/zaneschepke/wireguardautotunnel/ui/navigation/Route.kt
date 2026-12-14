@@ -176,6 +176,14 @@ sealed class Route : NavKey {
     @Keep @Serializable data object TunnelRecovery : Route()
 
     @Keep @Serializable data object MonitoringAndRecovery : Route()
+
+    @Keep
+    @Serializable
+    data class Socks5Settings(val id: Int) : Route(), SecureRoute {
+        override val requiresProtection: Boolean
+            get() = true
+    }
+
 }
 
 @Serializable
@@ -213,6 +221,7 @@ enum class Tab(
                 is Route.Config,
                 is Route.IPv6,
                 is Route.EntryTunnel,
+                is Route.Socks5Settings,
                 is Route.SplitTunnel -> TUNNELS
                 is Route.AutoTunnel,
                 Route.WifiDetectionMethod,

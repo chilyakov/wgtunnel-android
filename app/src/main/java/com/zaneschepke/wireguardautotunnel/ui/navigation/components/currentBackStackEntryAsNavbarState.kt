@@ -66,6 +66,7 @@ import com.zaneschepke.wireguardautotunnel.ui.navigation.Route.PreferredTunnel
 import com.zaneschepke.wireguardautotunnel.ui.navigation.Route.ProxySettings
 import com.zaneschepke.wireguardautotunnel.ui.navigation.Route.Security
 import com.zaneschepke.wireguardautotunnel.ui.navigation.Route.Settings
+import com.zaneschepke.wireguardautotunnel.ui.navigation.Route.Socks5Settings
 import com.zaneschepke.wireguardautotunnel.ui.navigation.Route.SplitTunnel
 import com.zaneschepke.wireguardautotunnel.ui.navigation.Route.SplitTunnelGlobal
 import com.zaneschepke.wireguardautotunnel.ui.navigation.Route.Support
@@ -597,6 +598,13 @@ fun currentRouteAsNavbarState(
                     NavbarState(
                         topLeading = { TvBackButton { navController.pop() } },
                         topTitle = title,
+                        showBottomItems = true,
+                    )
+                }
+                is Socks5Settings -> {
+                    NavbarState(
+                        topLeading = { TvBackButton { navController.pop() } },
+                        topTitle = context.getString(R.string.transport_socks5),
                         showBottomItems = true,
                     )
                 }

@@ -28,7 +28,7 @@ licensee {
 }
 
 configure<ApplicationExtension> {
-    namespace = Constants.APP_ID
+    namespace = "com.zaneschepke.wireguardautotunnel"
     compileSdk {
         version =
             release(libs.versions.compileSdk.get().toInt()) {
@@ -77,14 +77,10 @@ configure<ApplicationExtension> {
 
     signingConfigs {
         create(Constants.RELEASE) {
-            storeFile = file(System.getenv("KEY_STORE_PATH") ?: "keystore/android_keystore.jks")
-            storePassword =
-                LocalProperties.get("SIGNING_STORE_PASSWORD")
-                    ?: System.getenv("SIGNING_STORE_PASSWORD")
-            keyAlias =
-                LocalProperties.get("SIGNING_KEY_ALIAS") ?: System.getenv("SIGNING_KEY_ALIAS")
-            keyPassword =
-                LocalProperties.get("SIGNING_KEY_PASSWORD") ?: System.getenv("SIGNING_KEY_PASSWORD")
+            storeFile = file(providers.gradleProperty("WGT_SIGNING_STORE_FILE").get())
+            storePassword = providers.gradleProperty("WGT_SIGNING_STORE_PASSWORD").get()
+            keyAlias = providers.gradleProperty("WGT_SIGNING_KEY_ALIAS").get()
+            keyPassword = providers.gradleProperty("WGT_SIGNING_KEY_PASSWORD").get()
         }
     }
 

@@ -3,6 +3,7 @@ package com.zaneschepke.wireguardautotunnel.viewmodel
 import androidx.lifecycle.ViewModel
 import com.wgtunnel.backend.state.ActiveTunnel
 import com.zaneschepke.wireguardautotunnel.core.orchestration.TunnelCoordinator
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 import com.zaneschepke.wireguardautotunnel.domain.model.GeneralSettings
 import com.zaneschepke.wireguardautotunnel.domain.model.TunnelConfig
 import com.zaneschepke.wireguardautotunnel.domain.repository.GeneralSettingRepository
@@ -92,7 +93,7 @@ class TunnelViewModel(
         if (entryId == tunnel.id || entryId == tunnel.entryTunnelId) return@intent
         if (entryId != null) {
             val entry = state.userTunnels.firstOrNull { it.id == entryId } ?: return@intent
-            if (entry.entryTunnelId != null) return@intent
+            if (entry.transportMode == TransportMode.MULTIHOP) return@intent
         }
         val updated = tunnel.copy(entryTunnelId = entryId)
         tunnelRepository.save(updated)
@@ -122,4 +123,48 @@ class TunnelViewModel(
 
         tunnelRepository.save(updated)
     }
+
+    fun onTransportMode(mode: TransportMode) = intent {
+        if (mode == TransportMode.SOCKS5) return@intent
+
+        val tunnel = state.tunnel ?: return@intent
+        if (tunnel.transportMode == mode) return@intent
+
+        val wasActive = state.activeConfig != null
+        val updated = tunnel.copy(transportMode = mode)
+
+        tunnelRepository.save(updated)
+
+        if (wasActive) {
+            tunnelCoordinator.stopTunnel(tunnelId)
+            tunnelCoordinator.startTunnel(updated)
+        }
+    }
+
+    fun onSaveSocks5(
+        host: String,
+        port: Int,
+        username: String,
+        password: String,
+    ) = intent {
+        val tunnel = state.tunnel ?: return@intent
+        val wasActive = state.activeConfig != null
+
+        val updated = tunnel.copy(
+            transportMode = TransportMode.SOCKS5,
+            socks5Host = host.trim(),
+            socks5Port = port,
+            socks5Username = username.takeIf { it.isNotEmpty() },
+            socks5Password = password.takeIf { it.isNotEmpty() },
+        )
+
+        tunnelRepository.save(updated)
+
+        if (wasActive && updated.transportMode == TransportMode.SOCKS5) {
+            tunnelCoordinator.stopTunnel(tunnelId)
+            tunnelCoordinator.startTunnel(updated)
+        }
+
+    }
+
 }

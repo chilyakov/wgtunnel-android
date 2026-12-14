@@ -156,6 +156,7 @@ import com.zaneschepke.wireguardautotunnel.ui.screens.tunnels.settings.config.Co
 import com.zaneschepke.wireguardautotunnel.ui.screens.tunnels.settings.config.edit.ConfigEditScreen
 import com.zaneschepke.wireguardautotunnel.ui.screens.tunnels.settings.entry.EntryTunnelScreen
 import com.zaneschepke.wireguardautotunnel.ui.screens.tunnels.settings.ipv6.IPv6Screen
+import com.zaneschepke.wireguardautotunnel.ui.screens.tunnels.settings.socks5.Socks5SettingsScreen
 import com.zaneschepke.wireguardautotunnel.ui.screens.tunnels.splittunnel.SplitTunnelScreen
 import com.zaneschepke.wireguardautotunnel.ui.theme.AlertRed
 import com.zaneschepke.wireguardautotunnel.ui.theme.Heart
@@ -770,6 +771,12 @@ class MainActivity : AppCompatActivity() {
                                                                 },
                                                             )
                                                         ConfigScreen(viewModel, key.live)
+                                                    }
+                                                    entry<Route.Socks5Settings> { key ->
+                                                        val viewModel: TunnelViewModel =
+                                                            koinViewModel(parameters = { parametersOf(key.id) })
+
+                                                        Socks5SettingsScreen(viewModel)
                                                     }
                                                     entry<Route.SplitTunnel> { key ->
                                                         val viewModel: SplitTunnelViewModel =

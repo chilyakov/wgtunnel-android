@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 
 @Entity(
     tableName = "tunnel_config",
@@ -47,6 +48,16 @@ data class TunnelConfig(
     @ColumnInfo(name = "is_ddns_tunnel", defaultValue = "0") val isDDNSTunnel: Boolean = false,
     @ColumnInfo(name = "group_id", defaultValue = "NULL") val groupId: Int? = null,
     @ColumnInfo(name = "entry_tunnel_id", defaultValue = "NULL") val entryTunnelId: Int? = null,
+    @ColumnInfo(name = "transport_mode", defaultValue = "'DIRECT'")
+    val transportMode: TransportMode = TransportMode.DIRECT,
+    @ColumnInfo(name = "socks5_host", defaultValue = "NULL")
+    val socks5Host: String? = null,
+    @ColumnInfo(name = "socks5_port", defaultValue = "NULL")
+    val socks5Port: Int? = null,
+    @ColumnInfo(name = "socks5_username", defaultValue = "NULL")
+    val socks5Username: String? = null,
+    @ColumnInfo(name = "socks5_password", defaultValue = "NULL")
+    val socks5Password: String? = null,
 ) {
     companion object {
         const val GLOBAL_CONFIG_NAME = "4675ab06-903a-438b-8485-6ea4187a9512"

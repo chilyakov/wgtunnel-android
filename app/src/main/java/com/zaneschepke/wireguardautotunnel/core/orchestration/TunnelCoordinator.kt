@@ -3,6 +3,7 @@ package com.zaneschepke.wireguardautotunnel.core.orchestration
 import co.touchlab.kermit.Logger
 import com.dokar.sonner.ToastType
 import com.wgtunnel.backend.model.BackendMode
+import com.wgtunnel.backend.model.Socks5TransportConfig
 import com.wgtunnel.parser.AmneziaConfigNormalizer
 import com.wgtunnel.parser.Config
 import com.wgtunnel.parser.ConfigReconciler
@@ -11,6 +12,7 @@ import com.zaneschepke.wireguardautotunnel.core.event.TunnelErrorEvent
 import com.zaneschepke.wireguardautotunnel.core.tunnel.StrictSplitDefaults
 import com.zaneschepke.wireguardautotunnel.core.tunnel.TunnelProvider
 import com.zaneschepke.wireguardautotunnel.data.repository.RoomDnsSettingsRepository
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 import com.zaneschepke.wireguardautotunnel.domain.enums.TunnelActionSource
 import com.zaneschepke.wireguardautotunnel.domain.enums.TunnelMode
 import com.zaneschepke.wireguardautotunnel.domain.events.TunnelActionEvent
@@ -315,6 +317,64 @@ class TunnelCoordinator(
         val tunnelDnsConfig = dnsSettings.toTunnelDnsConfigOrNull(runConfig)
         val outerConfig = resolveOuterConfig(tunnelConfig, globalConfig, policy)
 
+
+        // Проверка Cascade
+        if (tunnelConfig.transportMode == TransportMode.MULTIHOP && outerConfig == null) {
+            _errors.emit(
+                TunnelErrorEvent.InternalFailure(
+                    tunnelConfig.id,
+                    "Cascade transport requires a valid entry tunnel",
+                ),
+            )
+            return
+        }
+
+
+        if (tunnelConfig.transportMode == TransportMode.SOCKS5 &&
+            settings.tunnelMode != TunnelMode.VPN
+        ) {
+             _errors.emit(
+                TunnelErrorEvent.InternalFailure(
+                    tunnelConfig.id,
+                    "SOCKS5 transport is supported only in VPN mode",
+                ),
+             )
+             return
+        }
+
+        // Проверка SOCKS5
+        if (tunnelConfig.transportMode == TransportMode.SOCKS5) {
+            val host = tunnelConfig.socks5Host?.trim().orEmpty()
+            val port = tunnelConfig.socks5Port
+
+            if (host.isEmpty() || port == null || port !in 1..65535) {
+                _errors.emit(
+                    TunnelErrorEvent.InternalFailure(
+                        tunnelConfig.id,
+                        "SOCKS5 requires a valid server address and port",
+                    ),
+                )
+                return
+            }
+
+            val username = tunnelConfig.socks5Username.orEmpty()
+            val password = tunnelConfig.socks5Password.orEmpty()
+
+            if ((username.isEmpty() != password.isEmpty()) ||
+                username.toByteArray(Charsets.UTF_8).size > 255 ||
+                password.toByteArray(Charsets.UTF_8).size > 255
+            ) {
+                _errors.emit(
+                    TunnelErrorEvent.InternalFailure(
+                        tunnelConfig.id,
+                        "Invalid SOCKS5 credentials",
+                    ),
+                )
+                return
+            }
+        }
+
+
         val backendMode =
             when (settings.tunnelMode) {
                 TunnelMode.VPN -> {
@@ -324,7 +384,20 @@ class TunnelCoordinator(
                         return
                     }
 
-                    BackendMode.Vpn(runConfig)
+                    BackendMode.Vpn(
+                        config = runConfig,
+                        socks5Transport =
+                            if (tunnelConfig.transportMode == TransportMode.SOCKS5) {
+                                Socks5TransportConfig(
+                                    host = tunnelConfig.socks5Host.orEmpty().trim(),
+                                    port = tunnelConfig.socks5Port ?: 0,
+                                    username = tunnelConfig.socks5Username,
+                                    password = tunnelConfig.socks5Password,
+                                )
+                            } else {
+                                null
+                            },
+                    )
                 }
 
                 TunnelMode.PROXY -> {
@@ -369,14 +442,22 @@ class TunnelCoordinator(
             }
     }
 
-    private suspend fun entryTunnelOf(exit: TunnelConfig): TunnelConfig? =
-        exit.entryTunnelId?.takeIf { it != exit.id }?.let { tunnelRepository.getById(it) }
+    private suspend fun entryTunnelOf(exit: TunnelConfig): TunnelConfig? {
+        if (exit.transportMode != TransportMode.MULTIHOP) return null
+        return exit.entryTunnelId
+            ?.takeIf { it != exit.id }
+            ?.let { tunnelRepository.getById(it) }
+    }
+
+
 
     private suspend fun resolveOuterConfig(
         exit: TunnelConfig,
         globalConfig: Config?,
         policy: ConfigReconciler.ConfigReconcilePolicy,
     ): Config? {
+        if (exit.transportMode != TransportMode.MULTIHOP) return null
+
         val entryId = exit.entryTunnelId ?: return null
         if (entryId == exit.id) {
             log.w { "Ignoring self-referential entry tunnel on ${exit.name}" }

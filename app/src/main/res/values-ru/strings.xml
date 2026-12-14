@@ -612,4 +612,9 @@
     <string name="sections_and_more">%1$s и другое</string>
     <string name="state_on">Вкл.</string>
     <string name="state_off">Выкл.</string>
+    <string name="transport">Транспорт</string>
+    <string name="transport_direct">Напрямую</string>
+    <string name="transport_socks5">Транспорт через SOCKS5</string>
+    <string name="socks5_host">Адрес SOCKS5-сервера</string>
+    <string name="socks5_port">Порт SOCKS5-сервера</string>
 </resources>

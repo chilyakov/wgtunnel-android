@@ -18,6 +18,7 @@ import com.zaneschepke.wireguardautotunnel.core.tunnel.StrictSplitDefaults
 import com.zaneschepke.wireguardautotunnel.domain.enums.MainScreenItem
 import com.zaneschepke.wireguardautotunnel.domain.enums.TunnelMode
 import com.zaneschepke.wireguardautotunnel.domain.model.TunnelConfig
+import com.zaneschepke.wireguardautotunnel.domain.model.TunnelConfigExport
 import com.zaneschepke.wireguardautotunnel.domain.model.TunnelGroup
 import com.zaneschepke.wireguardautotunnel.domain.repository.AppStateRepository
 import com.zaneschepke.wireguardautotunnel.domain.repository.DisplaySettingsRepository
@@ -685,11 +686,20 @@ class SharedAppViewModel(
             val ui = tunnelsUiState.value
             val tunnelConfigs =
                 configs.entries.mapIndexed { index, (quick, name) ->
-                    val config = Config.parseQuickString(quick)
+                    val imported = TunnelConfigExport.extractMetadata(quick)
+                    val config = Config.parseQuickString(imported.quickConfig)
                     config.validate()
-                    // Final positions assigned after validation below, placed at the top.
-                    TunnelConfig.fromConfig(config, name).copy(position = index)
+
+                    TunnelConfig.fromConfig(config, name).copy(
+                        position = index,
+                        transportMode = imported.transportMode,
+                        socks5Host = imported.socks5Host,
+                        socks5Port = imported.socks5Port,
+                        socks5Username = imported.socks5Username,
+                        socks5Password = imported.socks5Password,
+                    )
                 }
+
             // New tunnels land at the top
             val (shiftedGroups, shiftedTunnels) =
                 shiftRootPositionsBy(ui.groups, ui.tunnels, tunnelConfigs.size)
@@ -887,7 +897,10 @@ class SharedAppViewModel(
                     if (selectedTunnels.size == 1) {
                         val tunnel = selectedTunnels.first()
                         shareFile.writeText(
-                            ConfigArchive.withNameComment(tunnel.exportQuickConfig(), tunnel.name),
+                            TunnelConfigExport.appendMetadata(
+                                ConfigArchive.withNameComment(tunnel.exportQuickConfig(), tunnel.name),
+                                tunnel,
+                            )
                         )
                         if (shareFile.length() == 0L) {
                             throw IOException("Failed to create config file")
@@ -907,10 +920,14 @@ class SharedAppViewModel(
         securityRepository.updateScreenRecordingSecurity(to)
     }
 
-    private fun Collection<TunnelConfig>.asArchiveEntries(): List<ConfigArchive.Entry> = filter {
-        it.quickConfig.isNotBlank()
-    }
-        .map { ConfigArchive.Entry(it.name, it.exportQuickConfig()) }
+    private fun Collection<TunnelConfig>.asArchiveEntries(): List<ConfigArchive.Entry> =
+        filter { it.quickConfig.isNotBlank() }
+            .map { tunnel ->
+                ConfigArchive.Entry(
+                    tunnel.name,
+                    TunnelConfigExport.appendMetadata(tunnel.exportQuickConfig(), tunnel),
+                )
+            }
 }
 
 private data class ReorderDraft(

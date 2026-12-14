@@ -1,9 +1,10 @@
+
 package com.zaneschepke.wireguardautotunnel.ui.screens.tunnels.settings
 
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zaneschepke.wireguardautotunnel.R
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 import com.zaneschepke.wireguardautotunnel.domain.enums.TunnelMode
 import com.zaneschepke.wireguardautotunnel.ui.LocalNavController
 import com.zaneschepke.wireguardautotunnel.ui.common.button.SurfaceRow
@@ -48,7 +50,6 @@ fun TunnelSettingsScreen(
     val navController = LocalNavController.current
 
     val sharedUiState by sharedViewModel.collectAsState()
-
     val uiState by viewModel.collectAsState()
 
     if (uiState.isLoading) return
@@ -57,7 +58,9 @@ fun TunnelSettingsScreen(
     Column(
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Top),
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
     ) {
         Column {
             GroupLabel(
@@ -77,6 +80,7 @@ fun TunnelSettingsScreen(
                 )
             }
         }
+
         Column {
             GroupLabel(
                 stringResource(R.string.general),
@@ -88,10 +92,9 @@ fun TunnelSettingsScreen(
                 description = {
                     Text(
                         text = stringResource(R.string.set_primary_tunnel),
-                        style =
-                            MaterialTheme.typography.bodySmall.copy(
-                                MaterialTheme.colorScheme.outline,
-                            ),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            MaterialTheme.colorScheme.outline,
+                        ),
                     )
                 },
                 trailing = {
@@ -103,22 +106,60 @@ fun TunnelSettingsScreen(
                 onClick = { viewModel.togglePrimaryTunnel() },
             )
         }
+
         Column {
             GroupLabel(
-                stringResource(R.string.multihop),
+                stringResource(R.string.transport),
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
-            val selectedEntry = uiState.userTunnels.firstOrNull { it.id == tunnel.entryTunnelId }
-            val entryLabel = selectedEntry?.name ?: stringResource(R.string.entry_tunnel_none)
+
+            SurfaceRow(
+                leading = {
+                    Icon(Icons.Outlined.Public, contentDescription = null)
+                },
+                title = stringResource(R.string.transport_direct),
+                selected = tunnel.transportMode == TransportMode.DIRECT,
+                onClick = { viewModel.onTransportMode(TransportMode.DIRECT) },
+            )
+
             SurfaceRow(
                 leading = {
                     Icon(Icons.AutoMirrored.Outlined.CallMerge, contentDescription = null)
                 },
-                title = stringResource(R.string.entry_tunnel),
-                description = { DescriptionText(entryLabel) },
-                onClick = { navController.push(Route.EntryTunnel(tunnel.id)) },
+                title = stringResource(R.string.multihop),
+                selected = tunnel.transportMode == TransportMode.MULTIHOP,
+                onClick = { viewModel.onTransportMode(TransportMode.MULTIHOP) },
+            )
+
+            if (tunnel.transportMode == TransportMode.MULTIHOP) {
+                val selectedEntry =
+                    uiState.userTunnels.firstOrNull { it.id == tunnel.entryTunnelId }
+                val entryLabel =
+                    selectedEntry?.name ?: stringResource(R.string.entry_tunnel_none)
+
+                SurfaceRow(
+                    modifier = Modifier.padding(start = 16.dp),
+                    leading = {
+                        Icon(Icons.AutoMirrored.Outlined.CallMerge, contentDescription = null)
+                    },
+                    title = stringResource(R.string.entry_tunnel),
+                    description = { DescriptionText(entryLabel) },
+                    onClick = { navController.push(Route.EntryTunnel(tunnel.id)) },
+                )
+            }
+
+            SurfaceRow(
+                leading = {
+                    Icon(Icons.Outlined.Dns, contentDescription = null)
+                },
+                title = stringResource(R.string.transport_socks5),
+                selected = tunnel.transportMode == TransportMode.SOCKS5,
+                onClick = {
+                    navController.push(Route.Socks5Settings(tunnel.id))
+                },
             )
         }
+
         Column {
             GroupLabel(
                 stringResource(R.string.network),
@@ -129,9 +170,11 @@ fun TunnelSettingsScreen(
                     Icon(
                         Icons.AutoMirrored.Outlined.CallSplit,
                         contentDescription = null,
-                        tint =
-                            if (sharedUiState.tunnelMode == TunnelMode.PROXY) Disabled
-                            else MaterialTheme.colorScheme.onSurface,
+                        tint = if (sharedUiState.tunnelMode == TunnelMode.PROXY) {
+                            Disabled
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                     )
                 },
                 enabled = sharedUiState.tunnelMode != TunnelMode.PROXY,
@@ -156,16 +199,22 @@ fun TunnelSettingsScreen(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val meteredDisabled = sharedUiState.tunnelMode == TunnelMode.PROXY
                 val meteredTunnelDesc =
-                    if (meteredDisabled) stringResource(R.string.unavailable_in_mode)
-                    else stringResource(R.string.metered_tunnel_desc)
+                    if (meteredDisabled) {
+                        stringResource(R.string.unavailable_in_mode)
+                    } else {
+                        stringResource(R.string.metered_tunnel_desc)
+                    }
+
                 SurfaceRow(
                     leading = {
                         Icon(
                             Icons.Outlined.DataUsage,
                             contentDescription = null,
-                            tint =
-                                if (sharedUiState.tunnelMode == TunnelMode.PROXY) Disabled
-                                else MaterialTheme.colorScheme.onSurface,
+                            tint = if (sharedUiState.tunnelMode == TunnelMode.PROXY) {
+                                Disabled
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
                         )
                     },
                     title = stringResource(R.string.metered_tunnel),
@@ -184,6 +233,7 @@ fun TunnelSettingsScreen(
                 )
             }
         }
+
         Column {
             GroupLabel(
                 stringResource(R.string.automation),
@@ -193,10 +243,15 @@ fun TunnelSettingsScreen(
                 leading = { Icon(Icons.Outlined.Dns, contentDescription = null) },
                 title = stringResource(R.string.ddns_auto_update),
                 description = {
-                    DescriptionText(text = stringResource(R.string.ddns_auto_update_description))
+                    DescriptionText(
+                        text = stringResource(R.string.ddns_auto_update_description),
+                    )
                 },
                 trailing = {
-                    ThemedSwitch(tunnel.isDDNSTunnel, onClick = { viewModel.onDDNSTunnel(it) })
+                    ThemedSwitch(
+                        tunnel.isDDNSTunnel,
+                        onClick = { viewModel.onDDNSTunnel(it) },
+                    )
                 },
                 onClick = { viewModel.onDDNSTunnel(!tunnel.isDDNSTunnel) },
             )

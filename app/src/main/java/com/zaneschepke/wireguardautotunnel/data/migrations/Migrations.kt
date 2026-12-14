@@ -610,3 +610,34 @@ val MIGRATION_44_45 =
             )
         }
     }
+
+val MIGRATION_46_47 =
+    object : Migration(46, 47) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE tunnel_config ADD COLUMN transport_mode TEXT NOT NULL DEFAULT 'DIRECT'",
+            )
+            db.execSQL(
+                "ALTER TABLE tunnel_config ADD COLUMN socks5_host TEXT DEFAULT NULL",
+            )
+            db.execSQL(
+                "ALTER TABLE tunnel_config ADD COLUMN socks5_port INTEGER DEFAULT NULL",
+            )
+            db.execSQL(
+                "ALTER TABLE tunnel_config ADD COLUMN socks5_username TEXT DEFAULT NULL",
+            )
+            db.execSQL(
+                "ALTER TABLE tunnel_config ADD COLUMN socks5_password TEXT DEFAULT NULL",
+            )
+
+            db.execSQL(
+                """
+                UPDATE tunnel_config
+                SET transport_mode = CASE
+                    WHEN entry_tunnel_id IS NOT NULL THEN 'MULTIHOP'
+                    ELSE 'DIRECT'
+                END
+                """.trimIndent(),
+            )
+        }
+    }

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zaneschepke.wireguardautotunnel.R
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 import com.zaneschepke.wireguardautotunnel.ui.common.button.SurfaceRow
 import com.zaneschepke.wireguardautotunnel.ui.common.text.DescriptionText
 import com.zaneschepke.wireguardautotunnel.ui.screens.tunnels.components.TunnelPickerList
@@ -31,7 +32,7 @@ fun EntryTunnelScreen(viewModel: TunnelViewModel) {
 
     val candidates =
         remember(uiState.userTunnels, tunnel.id) {
-            uiState.userTunnels.filter { it.id != tunnel.id && it.entryTunnelId == null }
+            uiState.userTunnels.filter { it.id != tunnel.id && it.transportMode != TransportMode.MULTIHOP }
         }
 
     if (candidates.isEmpty()) {

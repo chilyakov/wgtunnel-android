@@ -49,7 +49,7 @@ import com.zaneschepke.wireguardautotunnel.data.entity.TunnelGroup
             SecuritySettings::class,
             IntegrationSettings::class,
         ],
-    version = 46,
+    version = 47,
     autoMigrations =
         [
             AutoMigration(from = 1, to = 2),

@@ -21,6 +21,11 @@ fun Entity.toDomain(): Domain =
         isDDNSTunnel = isDDNSTunnel,
         groupId = groupId,
         entryTunnelId = entryTunnelId,
+        transportMode = transportMode,
+        socks5Host = socks5Host,
+        socks5Port = socks5Port,
+        socks5Username = socks5Username,
+        socks5Password = socks5Password,
     )
 
 fun Domain.toEntity(): Entity =
@@ -41,4 +46,9 @@ fun Domain.toEntity(): Entity =
         isDDNSTunnel = isDDNSTunnel,
         groupId = groupId,
         entryTunnelId = entryTunnelId,
+        transportMode = transportMode,
+        socks5Host = socks5Host,
+        socks5Port = socks5Port,
+        socks5Username = socks5Username,
+        socks5Password = socks5Password,
     )

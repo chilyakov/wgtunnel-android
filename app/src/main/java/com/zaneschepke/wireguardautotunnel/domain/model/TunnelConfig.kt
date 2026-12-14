@@ -8,6 +8,7 @@ import com.wgtunnel.parser.crypto.Key
 import com.zaneschepke.wireguardautotunnel.data.entity.TunnelConfig.Companion.GLOBAL_CONFIG_NAME
 import com.zaneschepke.wireguardautotunnel.ui.state.TunnelSummary
 import com.zaneschepke.wireguardautotunnel.util.extensions.defaultName
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 
 data class TunnelConfig(
     val id: Int = 0,
@@ -26,6 +27,11 @@ data class TunnelConfig(
     val isDDNSTunnel: Boolean = false,
     val groupId: Int? = null,
     val entryTunnelId: Int? = null,
+    val transportMode: TransportMode = TransportMode.DIRECT,
+    val socks5Host: String? = null,
+    val socks5Port: Int? = null,
+    val socks5Username: String? = null,
+    val socks5Password: String? = null,
 ) {
 
     fun toSummary() = TunnelSummary(id = id, name = name)

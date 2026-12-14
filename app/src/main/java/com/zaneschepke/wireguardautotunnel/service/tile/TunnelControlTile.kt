@@ -8,6 +8,7 @@ import com.zaneschepke.wireguardautotunnel.R
 import com.zaneschepke.wireguardautotunnel.core.lock.AppLockManager
 import com.zaneschepke.wireguardautotunnel.core.lock.PinGateActivity
 import com.zaneschepke.wireguardautotunnel.core.orchestration.TunnelCoordinator
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 import com.zaneschepke.wireguardautotunnel.domain.model.TunnelConfig
 import com.zaneschepke.wireguardautotunnel.domain.repository.TunnelRepository
 import com.zaneschepke.wireguardautotunnel.ui.state.DisplayTunnelState
@@ -95,8 +96,10 @@ class TunnelControlTile : TileService() {
                     val activeTunnel = active.getValue(tunnel.id)
                     val state = DisplayTunnelState.from(activeTunnel).asLocalizedString(context)
                     val viaName =
-                        tunnel.entryTunnelId?.let { id ->
-                            allTunnels.firstOrNull { it.id == id }?.name
+                        tunnel.takeIf { it.transportMode == TransportMode.MULTIHOP }
+                            ?.entryTunnelId
+                            ?.let { id ->
+                                allTunnels.firstOrNull { it.id == id }?.name
                         }
 
                     label = tunnel.name

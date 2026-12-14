@@ -9,6 +9,7 @@ import com.zaneschepke.wireguardautotunnel.domain.enums.TunnelDnsProtocol
 import com.zaneschepke.wireguardautotunnel.domain.enums.TunnelMode
 import com.zaneschepke.wireguardautotunnel.domain.enums.WifiDetectionMethod
 import kotlinx.serialization.json.Json
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 
 class DatabaseConverters {
     @TypeConverter
@@ -78,4 +79,10 @@ class DatabaseConverters {
         SplitDnsSuffixTarget.fromValue(value)
 
     @TypeConverter fun fromSplitDnsSuffixTarget(target: SplitDnsSuffixTarget): Int = target.value
+
+    @TypeConverter fun fromTransportMode(mode: TransportMode): String = mode.name
+
+    @TypeConverter
+    fun toTransportMode(value: String): TransportMode =
+        TransportMode.entries.firstOrNull { it.name == value } ?: TransportMode.DIRECT
 }

@@ -12,6 +12,7 @@ import com.wgtunnel.backend.state.ActiveTunnel
 import com.wgtunnel.backend.state.BackendStatus
 import com.zaneschepke.wireguardautotunnel.MainActivity
 import com.zaneschepke.wireguardautotunnel.R
+import com.zaneschepke.wireguardautotunnel.domain.enums.TransportMode
 import com.zaneschepke.wireguardautotunnel.domain.model.NotificationSettings
 import com.zaneschepke.wireguardautotunnel.domain.repository.NotificationSettingsRepository
 import com.zaneschepke.wireguardautotunnel.domain.repository.TunnelRepository
@@ -181,9 +182,11 @@ class AppProvider(
                     id = id,
                     name = tunnel.name,
                     viaName =
-                        tunnel.entryTunnelId?.let { entryId ->
-                            allTunnels.firstOrNull { it.id == entryId }?.name
-                        },
+                        tunnel.takeIf { it.transportMode == TransportMode.MULTIHOP }
+                            ?.entryTunnelId
+                            ?.let { entryId ->
+                                allTunnels.firstOrNull { it.id == entryId }?.name
+                           },
                     activeTunnel = activeTunnel,
                     lockdown = mode is BackendMode.Proxy.KillSwitchPrimary,
                 )
@@ -205,9 +208,11 @@ class AppProvider(
                     id = id,
                     name = tunnel.name,
                     viaName =
-                        tunnel.entryTunnelId?.let { entryId ->
-                            allTunnels.firstOrNull { it.id == entryId }?.name
-                        },
+                        tunnel.takeIf { it.transportMode == TransportMode.MULTIHOP }
+                            ?.entryTunnelId
+                            ?.let { entryId ->
+                                allTunnels.firstOrNull { it.id == entryId }?.name
+                           },
                     activeTunnel = activeTunnel,
                 )
             }
